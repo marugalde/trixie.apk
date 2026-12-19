@@ -15,10 +15,22 @@ android {
         }
     }
     buildTypes {
+        debug {
+            buildConfigField 'boolean', 'LIGHTWEIGHT', 'false'
+        }
         release {
             minifyEnabled true
             shrinkResources true
+            buildConfigField 'boolean', 'LIGHTWEIGHT', 'false'
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        light {
+            initWith release
+            matchingFallbacks = ['release']
+            buildConfigField 'boolean', 'LIGHTWEIGHT', 'true'
+            resValue 'string', 'app_name', 'Trixie Lite'
+            resValue 'string', 'title_activity_main', 'Trixie Lite'
+            resValue 'string', 'target_path_directory', 'debian-lite'
         }
     }
     compileOptions {

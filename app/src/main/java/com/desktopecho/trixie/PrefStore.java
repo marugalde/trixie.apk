@@ -57,7 +57,7 @@ public class PrefStore {
             String saved = PROPERTIES.fromConf(getPropertiesConfFile(c), "TARGET_PATH");
             if (saved != null && !saved.isEmpty()) {
                 PROPERTIES.set(c, "target_path", saved);
-                return saved;
+                return PROPERTIES.get(c, "target_path");
             }
         }
         return PROPERTIES.get(c, "target_path");
@@ -500,6 +500,7 @@ public class PrefStore {
      * @return open or none
      */
     public static String getStartDesktop(Context c) {
+        if (BuildConfig.LIGHTWEIGHT) return "none";
         return isAutostart(c) && AUTOSTART_SERVER.equals(getAutostartMode(c)) ? "none" : "open";
     }
 

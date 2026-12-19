@@ -132,17 +132,14 @@ do_start() {
         find /tmp -mindepth 1 -maxdepth 1 ! -name .opcache -exec rm -rf {} + ; rm -f /run/crond.reboot ; mkdir /tmp/.ICE-unix ; chmod 1777 /tmp/.ICE-unix
 	chgrp aid_inet /dev/fuse ;  chmod g+rwx /dev/fuse
         aside clock_set
-        # Album covers: shairport-sync (a service, with its own user) writes
-        # them here, and the desktop user's coverart shows and deletes them.
-        mkdir -p /tmp/shairport-sync/.cache/coverart ; chmod -R 777 /tmp/shairport-sync
-        # The AirPlay volume last set, which shairport-sync starts with
-        # (/usr/local/bin/trixie-airplay-volume writes it, as shairport-sync's
-        # user). /etc/shairport-sync.conf includes the file, so it has to be
-        # there and hold a setting.
-        mkdir -p /var/lib/trixie/airplay
-        grep -q '^default_airplay_volume = -\{0,1\}[0-9][0-9.]*;$' /var/lib/trixie/airplay/volume.conf 2>/dev/null || echo 'default_airplay_volume = -24.0;' > /var/lib/trixie/airplay/volume.conf
-        chown -R shairport-sync /var/lib/trixie/airplay
-        chmod 755 /var/lib/trixie /var/lib/trixie/airplay ; chmod 644 /var/lib/trixie/airplay/volume.conf
+        # AirPlay's service has its own user; the Lite image has neither.
+        if id shairport-sync >/dev/null 2>&1; then
+          mkdir -p /tmp/shairport-sync/.cache/coverart ; chmod -R 777 /tmp/shairport-sync
+          mkdir -p /var/lib/trixie/airplay
+          grep -q '^default_airplay_volume = -\{0,1\}[0-9][0-9.]*;$' /var/lib/trixie/airplay/volume.conf 2>/dev/null || echo 'default_airplay_volume = -24.0;' > /var/lib/trixie/airplay/volume.conf
+          chown -R shairport-sync /var/lib/trixie/airplay
+          chmod 755 /var/lib/trixie /var/lib/trixie/airplay ; chmod 644 /var/lib/trixie/airplay/volume.conf
+        fi
 
         # The first start of an image: the mark is written when the set-up
         # below is through, and "sysprep" takes it away again. (It used to
@@ -154,20 +151,25 @@ do_start() {
           # OpenSSH's host keys, which sysprep takes away: each device
           # makes its own.
           ssh-keygen -A > /dev/null 2>&1
-          dpkg-reconfigure unbound > /dev/null 2>&1
-          service unbound stop > /dev/null 2>&1
-	  make-ssl-cert generate-default-snakeoil --force-overwrite
-	  cp /etc/ssl/private/ssl-cert-snakeoil.key /etc/xrdp/key.pem
-	  cp /etc/ssl/certs/ssl-cert-snakeoil.pem /etc/xrdp/cert.pem
-	  chown root:xrdp /etc/xrdp/key.pem
-	  chmod 440 /etc/xrdp/key.pem
+          if [ -x /usr/sbin/unbound ]; then
+            dpkg-reconfigure unbound > /dev/null 2>&1
+            service unbound stop > /dev/null 2>&1
+          fi
+          if [ -d /etc/xrdp ]; then
+	    make-ssl-cert generate-default-snakeoil --force-overwrite
+	    cp /etc/ssl/private/ssl-cert-snakeoil.key /etc/xrdp/key.pem
+	    cp /etc/ssl/certs/ssl-cert-snakeoil.pem /etc/xrdp/cert.pem
+	    chown root:xrdp /etc/xrdp/key.pem
+	    chmod 440 /etc/xrdp/key.pem
+          fi
 
           PASSWORD="$(xkcdpass -C first -n 2 -d-)"
           printf "$PRI_USER:%s\n" "$PASSWORD" | chpasswd  >>/tmp/p4a.log 2>&1
-          /usr/local/bin/pihole setpassword "$PASSWORD" >>/tmp/p4a.log 2>&1
+          if [ -x /usr/local/bin/pihole ]; then
+            /usr/local/bin/pihole setpassword "$PASSWORD" >>/tmp/p4a.log 2>&1
+            touch /var/tmp/pihole-update
+          fi
           echo "$PASSWORD" > /var/tmp/p4a
-          # Pi-hole is updated once every service runs (/etc/trixie/local).
-          touch /var/tmp/pihole-update
           touch /etc/trixie/first-run-done
         fi
 
@@ -193,12 +195,14 @@ do_start() {
         # The last start's answer is there until this one's is.
         aside cpu_name
         # nqptp runs as its own user and binds ports below 1024.
-        /sbin/setcap 'cap_net_bind_service=+ep' /usr/local/bin/nqptp
+        [ ! -x /usr/local/bin/nqptp ] || /sbin/setcap 'cap_net_bind_service=+ep' /usr/local/bin/nqptp
         # Pi-hole's FTL runs as its own user and gets what it may do from its
         # unit (AmbientCapabilities). A kernel before 4.3 has none of those
         # (Android 5 and 6 devices), so give the same to the program's file,
         # which every kernel honours.
-        [ -x /usr/bin/pihole-FTL ] && /sbin/setcap 'cap_net_bind_service,cap_net_raw,cap_net_admin,cap_sys_nice,cap_chown,cap_sys_time+eip' /usr/bin/pihole-FTL
+        if [ -x /usr/bin/pihole-FTL ]; then
+          /sbin/setcap 'cap_net_bind_service,cap_net_raw,cap_net_admin,cap_sys_nice,cap_chown,cap_sys_time+eip' /usr/bin/pihole-FTL
+        fi
         ES=$?
         [ "$VERBOSE" != no ] && log_end_msg $ES
         return $ES

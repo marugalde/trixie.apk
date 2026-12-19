@@ -167,16 +167,28 @@ release_asset()
 # release_image [32]: this release's image (versionName from ${ENV_DIR}/version).
 release_image()
 {
-    local version
+    local version name variant
     version=$(cut -d- -f1 "${ENV_DIR}/version" 2>/dev/null)
     [ -n "${version}" ] || return 1
-    echo "https://github.com/DesktopECHO/trixie.apk/releases/download/${version}/trixie$1.tar.xz"
+    name="trixie$1"
+    variant=$(cat "${ENV_DIR}/image-variant" 2>/dev/null)
+    case "${variant}" in
+    ""|standard) ;;
+    lite) name="${name}-lite" ;;
+    *) return 1 ;;
+    esac
+    echo "https://github.com/DesktopECHO/trixie.apk/releases/download/${version}/${name}.tar.xz"
 }
 
-# trusted_digest URL: SHA-256 of this release's images. Update both for each
-# release; a stale one makes the install fail.
+# trusted_digest URL: SHA-256 pinned for this release's standard images. Lite
+# images use the SHA-256 published by GitHub's release API.
 trusted_digest()
 {
+    case "$(cat "${ENV_DIR}/image-variant" 2>/dev/null)" in
+    lite) return 0 ;;
+    ""|standard) ;;
+    *) return 1 ;;
+    esac
     case "$1" in
     "$(release_image)")
         echo e80c219d779d3de2125ef92509666cfb2e2d2bc58d22acc40b058cea4acc1c3e ;;
@@ -191,10 +203,14 @@ current_image()
 {
     case "$1" in
     https://github.com/DesktopECHO/trixie.apk/releases/latest/download/trixie.tar.xz|\
-    https://github.com/DesktopECHO/trixie.apk/releases/download/*/trixie.tar.xz)
+    https://github.com/DesktopECHO/trixie.apk/releases/download/*/trixie.tar.xz|\
+    https://github.com/DesktopECHO/trixie.apk/releases/latest/download/trixie-lite.tar.xz|\
+    https://github.com/DesktopECHO/trixie.apk/releases/download/*/trixie-lite.tar.xz)
         release_image || echo "$1" ;;
     https://github.com/DesktopECHO/trixie.apk/releases/latest/download/trixie32.tar.xz|\
-    https://github.com/DesktopECHO/trixie.apk/releases/download/*/trixie32.tar.xz)
+    https://github.com/DesktopECHO/trixie.apk/releases/download/*/trixie32.tar.xz|\
+    https://github.com/DesktopECHO/trixie.apk/releases/latest/download/trixie32-lite.tar.xz|\
+    https://github.com/DesktopECHO/trixie.apk/releases/download/*/trixie32-lite.tar.xz)
         release_image 32 || echo "$1" ;;
     *)
         echo "$1" ;;

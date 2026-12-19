@@ -36,6 +36,7 @@ wait_ftl() {
 }
 
 pihole_status() {
+        [ -x /usr/local/bin/pihole ] || return 0
         wait_ftl
         echo ; /usr/local/bin/pihole status ; echo
         status_shown=1
@@ -63,16 +64,20 @@ do_start() {
         # Pi-hole's status shows before its update at a new container's first
         # start, and after the desktop opens at any other, which does not
         # wait for it.
-        [ ! -f /var/tmp/pihole-update ] || pihole_status
+        if [ -f /var/tmp/pihole-update ] && [ -x /usr/local/bin/pihole ]; then
+          pihole_status
+        fi
 
         # A new container's first start (/etc/trixie/boot) updates Pi-hole
         # once every service runs, before the desktop opens. Its updater
         # prints its every step: only this is shown, and its output goes to
         # /tmp/p4a.log. Once, whatever comes of it; a stop before it ends
         # leaves it for the next start.
-        if [ -f /var/tmp/pihole-update ] ; then
+        if [ -f /var/tmp/pihole-update ] && [ -x /usr/local/bin/pihole ] ; then
            echo "Pi-hole update, this will take a moment..." ; echo
            /usr/local/bin/pihole updatePihole >>/tmp/p4a.log 2>&1 </dev/null
+           rm -f /var/tmp/pihole-update
+        else
            rm -f /var/tmp/pihole-update
         fi
 
@@ -81,7 +86,7 @@ do_start() {
         # trixie-xrdp; 5 seconds at most). Not at a start that
         # only starts the container or warms the desktop (DESKTOP "none" or
         # "warm": the app's, with Server in App settings' Automatic start).
-        if [ "${DESKTOP:-open}" = "open" ] ; then
+        if [ "${DESKTOP:-open}" = "open" ] && [ -x /usr/sbin/xrdp-sesman ] ; then
           n=0
           while [ "$n" -lt 50 ] && ! awk '$2 ~ /:0D3E$/ && $4 == "0A" { found = 1 } END { exit !found }' /proc/net/tcp /proc/net/tcp6 2>/dev/null; do
             sleep 0.1
@@ -90,6 +95,7 @@ do_start() {
           unchroot sh -c "am start -n com.desktopecho.trixie/.activity.DesktopActivity" >/dev/null 2>&1
         fi
 
+        [ -x /usr/local/bin/pihole ] || status_shown=1
         [ -n "$status_shown" ] || pihole_status
 
         # The desktop's Android menu: Android's apps and their icons, as they
@@ -109,7 +115,11 @@ do_start() {
            printf '%s' "$P4A" | unchroot sh -c 'umask 077; cat > /data/data/com.desktopecho.trixie/files/.password && am broadcast -n com.desktopecho.trixie/.receiver.ActionReceiver -a com.desktopecho.trixie.BROADCAST_ACTION --ez password true' >/dev/null 2>&1
            echo '_______________________________________________'
            echo
-           echo " IMPORTANT: RDP/SSH/Pi-hole admin password is"
+           if [ -x /usr/local/bin/pihole ]; then
+             echo " IMPORTANT: RDP/SSH/Pi-hole admin password is"
+           else
+             echo " IMPORTANT: SSH password is"
+           fi
            echo "            shown below ONCE, record it now!"
            echo
            echo "            --> $P4A <--"
