@@ -14,6 +14,9 @@ and verifies that no excluded packages remain. It does not modify the source
 archive. Publish the resulting archives alongside the APK release assets; the
 Lite APK selects the `-lite` archive for the device's architecture.
 
+If a source archive is missing only its final tar padding, the script checks
+and repairs a temporary copy; it rejects archives that remain invalid.
+
 The image archives are not built by this repository's Android Gradle tasks.
 Until the matching Lite archive is attached to a release, Lite installs cannot
 download their root filesystem.

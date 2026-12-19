@@ -924,13 +924,13 @@ public class PrefStore {
         notificationBuilder.setContentIntent(resultPendingIntent);
 
         Intent startReceive = new Intent();
-        startReceive.setAction("com.desktopecho.trixie.BROADCAST_ACTION");
+        startReceive.setAction(context.getPackageName() + ".BROADCAST_ACTION");
         startReceive.putExtra("start", true);
         PendingIntent pendingIntentStart = PendingIntent.getBroadcast(context, 3, startReceive, PendingIntent.FLAG_UPDATE_CURRENT);
         notificationBuilder.addAction(R.drawable.ic_play_arrow_24dp, context.getString(R.string.menu_start), pendingIntentStart);
 
         Intent stopReceive = new Intent();
-        stopReceive.setAction("com.desktopecho.trixie.BROADCAST_ACTION");
+        stopReceive.setAction(context.getPackageName() + ".BROADCAST_ACTION");
         stopReceive.putExtra("stop", true);
         PendingIntent pendingIntentStop = PendingIntent.getBroadcast(context, 4, stopReceive, PendingIntent.FLAG_UPDATE_CURRENT);
         notificationBuilder.addAction(R.drawable.ic_stop_24dp, context.getString(R.string.menu_stop), pendingIntentStop);

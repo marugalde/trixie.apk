@@ -75,17 +75,18 @@ Build the APK with:
 ```
 
 The output is under `app/build/outputs/apk/light/`. It uses the same Android
-package ID as the standard app, so installing it replaces that APK rather than
-installing alongside it. The default container path is `debian-lite`; an
-existing default `debian` container is left untouched. If a custom container
-path is configured, point it at a new path before installing Lite to avoid
-reusing an existing full image.
+app code but has its own package ID, `com.desktopecho.trixie.lite`, so it can be
+installed alongside the standard app. Its default container path is
+`debian-lite`; an existing default `debian` container is left untouched. If a
+custom container path is configured, point it at a new path before installing
+Lite to avoid reusing an existing full image.
 
 Lite release assets are `trixie-lite.tar.xz` (arm64) and
 `trixie32-lite.tar.xz` (armhf). Generate them from the corresponding standard
 release images with [`make-light-image.sh`](contrib/image/tools/make-light-image.sh),
 then attach them to the same GitHub release as the APK. The installer checks
-the release-published SHA-256 before unpacking either image.
+the release-published SHA-256 before unpacking either image. Download the
+separate Lite app as [`trixie-lite.apk`](https://github.com/marugalde/trixie.apk/releases/latest/download/trixie-lite.apk).
 
 **If your Android device has a battery and was unused for months or years, replace its battery.**  Old, worn, or abused Li-ion batteries can fail when pushed back into service.  Failure appears as a bulge in the battery, or worse a [**_thermal event_**](https://www.urbandictionary.com/define.php?term=unexpected+thermal+event).  A good battery provides [UPS](https://en.wikipedia.org/wiki/Uninterruptible_power_supply) protection for your device.
 

@@ -27,6 +27,9 @@ android {
         light {
             initWith release
             matchingFallbacks = ['release']
+            minifyEnabled false
+            shrinkResources false
+            applicationIdSuffix '.lite'
             buildConfigField 'boolean', 'LIGHTWEIGHT', 'true'
             resValue 'string', 'app_name', 'Trixie Lite'
             resValue 'string', 'title_activity_main', 'Trixie Lite'

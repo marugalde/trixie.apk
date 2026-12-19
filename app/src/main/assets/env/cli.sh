@@ -7,7 +7,6 @@
 ################################################################################
 
 VERSION="1.0.4"
-CURL="/data/data/com.desktopecho.trixie/files/bin/curl"
 setenforce 0 &> /dev/null
 # Android gives an app in the background a timer slack of tens of
 # milliseconds (40 on a moto e20), and every process started from it,
@@ -1596,6 +1595,7 @@ fi
 if [ -e "${ENV_DIR}/cli.conf" ]; then
     . "${ENV_DIR}/cli.conf"
 fi
+CURL="${ENV_DIR}/bin/curl"
 if [ -z "${CONFIG_DIR}" ]; then
     CONFIG_DIR="${ENV_DIR}/config"
 fi

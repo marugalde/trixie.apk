@@ -1,6 +1,7 @@
 #!/bin/sh
 
 set -eu
+umask 022
 
 if [ "$#" -ne 2 ]; then
     echo "Usage: $0 FULL_IMAGE.tar.xz LIGHT_IMAGE.tar.xz" >&2
@@ -31,9 +32,24 @@ temporary_output=$(mktemp "${output}.tmp.XXXXXX")
 trap 'rm -rf "$work"; rm -f "$temporary_output"' 0
 trap 'exit 1' HUP INT TERM
 
+source_tar="$source_image"
+if ! tar -tJf "$source_image" >/dev/null 2>&1; then
+    echo "Source archive has no valid tar ending; checking whether standard tar padding repairs it." >&2
+    source_tar="${work}/source.tar"
+    xz --decompress --stdout "$source_image" > "$source_tar"
+    dd if=/dev/zero bs=512 count=2 status=none >> "$source_tar"
+    if ! tar -tf "$source_tar" >/dev/null 2>&1; then
+        echo "Source archive is incomplete or damaged; refusing to use it." >&2
+        exit 1
+    fi
+fi
+
 rootfs="${work}/rootfs"
 mkdir -p "$rootfs"
-tar --numeric-owner -xJpf "$source_image" -C "$rootfs"
+case "$source_tar" in
+    *.tar) tar --numeric-owner -xpf "$source_tar" -C "$rootfs" ;;
+    *) tar --numeric-owner -xJpf "$source_tar" -C "$rootfs" ;;
+esac
 [ -f "$rootfs/var/lib/dpkg/status" ] || {
     echo "The input is not a Debian root filesystem image." >&2
     exit 1
@@ -61,14 +77,22 @@ done
     exit 1
 }
 chroot "$rootfs" apt-mark manual openssh-server trixie-init >/dev/null
-[ ! -e "$rootfs/usr/sbin/policy-rc.d" ] || {
-    echo "The source image already has usr/sbin/policy-rc.d; refusing to replace it." >&2
-    exit 1
-}
 
+policy_rc_d="$rootfs/usr/sbin/policy-rc.d"
+policy_rc_d_backup="${work}/policy-rc.d.original"
+if [ -e "$policy_rc_d" ] || [ -L "$policy_rc_d" ]; then
+    mv "$policy_rc_d" "$policy_rc_d_backup"
+fi
 mkdir -p "$rootfs/usr/sbin"
-printf '#!/bin/sh\nexit 101\n' > "$rootfs/usr/sbin/policy-rc.d"
-chmod 755 "$rootfs/usr/sbin/policy-rc.d"
+printf '#!/bin/sh\nexit 101\n' > "$policy_rc_d"
+chmod 755 "$policy_rc_d"
+
+mkdir -p "$rootfs/dev" "$rootfs/proc"
+created_dev_null=false
+if [ ! -e "$rootfs/dev/null" ] && [ ! -L "$rootfs/dev/null" ]; then
+    mknod -m 666 "$rootfs/dev/null" c 1 3
+    created_dev_null=true
+fi
 
 excluded='^(task-xfce-desktop|xfce4($|-)|xfwm4$|xfdesktop4$|libxfce4.*|libxfce.*|libthunar.*|libgarcon.*|libexo.*|thunar($|-)|xrdp($|-)|xorgxrdp$|xserver-xorg.*|xserver-common$|xorg($|-)|x11-.*|xinit$|xwayland$|chromium($|-)|qterminal$|qt6ct$|mousepad$|pulseaudio($|-)|pavucontrol$|pihole($|-)|unbound($|-)|samba($|-)|wsdd$|shairport-sync$|nqptp$|avahi-daemon$|avahi-utils$|cron$|nextcloud.*|ncp($|-).*|mariadb.*|mysql.*|nginx.*|apache2.*|lighttpd.*|php.*|nfs-kernel-server$|scrcpy$|trixie-scrcpy$)'
 packages=$(chroot "$rootfs" dpkg-query -W -f='${db:Status-Status} ${binary:Package}\n' |
@@ -77,9 +101,10 @@ packages=$(chroot "$rootfs" dpkg-query -W -f='${db:Status-Status} ${binary:Packa
 if [ -n "$packages" ]; then
     set -- $packages
     chroot "$rootfs" /usr/bin/env DEBIAN_FRONTEND=noninteractive \
-        apt-get purge --yes --no-install-recommends "$@"
+        apt-get -o Dpkg::Use-Pty=0 purge --yes --no-install-recommends "$@"
 fi
-chroot "$rootfs" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge --yes
+chroot "$rootfs" /usr/bin/env DEBIAN_FRONTEND=noninteractive \
+    apt-get -o Dpkg::Use-Pty=0 autoremove --purge --yes
 chroot "$rootfs" apt-get clean
 
 for path in \
@@ -118,7 +143,13 @@ do
     rm -f "$rootfs/etc/systemd/system/multi-user.target.wants/$unit"
 done
 
-rm -f "$rootfs/usr/sbin/policy-rc.d"
+rm -f "$policy_rc_d"
+if [ -e "$policy_rc_d_backup" ] || [ -L "$policy_rc_d_backup" ]; then
+    mv "$policy_rc_d_backup" "$policy_rc_d"
+fi
+if [ "$created_dev_null" = true ]; then
+    rm -f "$rootfs/dev/null"
+fi
 
 [ -x "$rootfs/usr/sbin/sshd" ] || {
     echo "OpenSSH was removed while purging optional packages." >&2
@@ -144,7 +175,8 @@ mkdir -p "$rootfs/etc/systemd/system/multi-user.target.wants"
 ln -sfn "$ssh_unit" "$rootfs/etc/systemd/system/multi-user.target.wants/ssh.service"
 
 mkdir -p "$(dirname "$output")"
-tar --numeric-owner -cJpf "$temporary_output" -C "$rootfs" .
+XZ_OPT='-T0 -1' tar --numeric-owner -cJpf "$temporary_output" -C "$rootfs" .
+chmod 644 "$temporary_output"
 mv -f "$temporary_output" "$output"
 sha256sum "$output"
 echo "Created ${output}"
