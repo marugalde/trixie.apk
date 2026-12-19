@@ -44,6 +44,15 @@ public class TrixieLauncher {
     public static void register(final Context c) {
         final PackageManager pm = c.getPackageManager();
         final ComponentName alias = component(c);
+        if (BuildConfig.LIGHTWEIGHT) {
+            if (!PrefStore.AUTOSTART_SERVER.equals(PrefStore.getAutostartMode(c))) {
+                setAutostart(c, PrefStore.isAutostart(c), PrefStore.AUTOSTART_SERVER,
+                        PrefStore.getAutostartDelay(c));
+            }
+            pm.setComponentEnabledSetting(alias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP);
+            return;
+        }
         if (pm.getComponentEnabledSetting(alias) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
             return;
         final String pkg = c.getPackageName();

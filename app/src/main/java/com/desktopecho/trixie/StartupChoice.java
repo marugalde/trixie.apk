@@ -20,12 +20,18 @@ import java.util.Arrays;
  */
 public class StartupChoice extends LinearLayout {
 
-    private static final String[] MODES = {PrefStore.AUTOSTART_SERVER,
-            PrefStore.AUTOSTART_DESKTOP, PrefStore.AUTOSTART_LAUNCHER};
-    private static final int[] TITLES = {R.string.title_autostart_server_preference,
-            R.string.title_autostart_desktop_preference, R.string.launcher_title};
-    private static final int[] SUMMARIES = {R.string.summary_autostart_server_preference,
-            R.string.summary_autostart_desktop_preference, R.string.summary_launcher_preference};
+    private static final String[] MODES = BuildConfig.LIGHTWEIGHT
+            ? new String[]{PrefStore.AUTOSTART_SERVER}
+            : new String[]{PrefStore.AUTOSTART_SERVER, PrefStore.AUTOSTART_DESKTOP,
+                    PrefStore.AUTOSTART_LAUNCHER};
+    private static final int[] TITLES = BuildConfig.LIGHTWEIGHT
+            ? new int[]{R.string.title_autostart_server_preference}
+            : new int[]{R.string.title_autostart_server_preference,
+                    R.string.title_autostart_desktop_preference, R.string.launcher_title};
+    private static final int[] SUMMARIES = BuildConfig.LIGHTWEIGHT
+            ? new int[]{R.string.summary_autostart_server_preference}
+            : new int[]{R.string.summary_autostart_server_preference,
+                    R.string.summary_autostart_desktop_preference, R.string.summary_launcher_preference};
 
     private final AppCompatSpinner list;
 

@@ -19,7 +19,7 @@ class PropertiesStore extends ParamUtils {
 
     // An image of one of our releases (older versions saved these)
     private static final Pattern RELEASE_IMAGE = Pattern.compile(
-            "^https://github\\.com/DesktopECHO/trixie\\.apk/releases/(latest/download|download/[^/]+)/(trixie|trixie32)\\.tar\\.xz$");
+            "^https://github\\.com/DesktopECHO/trixie\\.apk/releases/(latest/download|download/[^/]+)/(trixie|trixie32)(-lite)?\\.tar\\.xz$");
 
     PropertiesStore() {
         super(name, params);
@@ -36,11 +36,13 @@ class PropertiesStore extends ParamUtils {
     }
 
     /**
-     * This release's image: trixie.tar.xz, or trixie32.tar.xz for 32-bit ARM.
+     * This release's image for the device architecture and APK edition.
      */
     static String releaseImage(Context c, boolean arm32) {
+        String image = arm32 ? "trixie32" : "trixie";
+        if (BuildConfig.LIGHTWEIGHT) image += "-lite";
         return c.getString(R.string.release_download) + BuildConfig.VERSION_NAME
-                + (arm32 ? "/trixie32.tar.xz" : "/trixie.tar.xz");
+                + "/" + image + ".tar.xz";
     }
 
     /**
@@ -54,6 +56,9 @@ class PropertiesStore extends ParamUtils {
     @Override
     public String fixOutputParam(Context c, String key, String value) {
         switch (key) {
+            case "target_path":
+                if (BuildConfig.LIGHTWEIGHT && value.equals("debian")) value = "debian-lite";
+                break;
             case "user_password":
                 if (value.isEmpty()) value = PrefStore.generatePassword();
                 break;
@@ -85,6 +90,9 @@ class PropertiesStore extends ParamUtils {
     public String fixInputParam(Context c, String key, String value) {
         if (value != null) {
             switch (key) {
+                case "target_path":
+                    if (BuildConfig.LIGHTWEIGHT && value.equals("debian")) value = "debian-lite";
+                    break;
                 case "source_path":
                     value = currentSourcePath(c, value);
                     break;

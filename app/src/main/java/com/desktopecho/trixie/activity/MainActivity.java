@@ -32,6 +32,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
+import com.desktopecho.trixie.BuildConfig;
 import com.desktopecho.trixie.DesktopClient;
 import com.desktopecho.trixie.EnvUtils;
 import com.desktopecho.trixie.Logger;
@@ -106,7 +107,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void showStartSplash() {
         // only with Trixie.apk Launcher
-        if (startSplash != null || !com.freerdp.freerdpcore.presentation.Tricerasplash.isWanted()) return;
+        if (BuildConfig.LIGHTWEIGHT || startSplash != null
+                || !com.freerdp.freerdpcore.presentation.Tricerasplash.isWanted()) return;
         com.freerdp.freerdpcore.presentation.Tricerasplash.setConsoleSize(PrefStore.getFontSize(this));
         startSplash = new com.freerdp.freerdpcore.presentation.Tricerasplash(this);
         startSplash.setOnClickListener(v -> {
@@ -160,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
         View primary = findViewById(R.id.primaryButton);
         View toggle = findViewById(R.id.toggleButton);
         if (primary == null || toggle == null) return;
+        primary.setVisibility(BuildConfig.LIGHTWEIGHT && installed ? View.GONE : View.VISIBLE);
         TextView primaryText = findViewById(R.id.primaryText);
         TextView toggleText = findViewById(R.id.toggleText);
         if (installed) {
@@ -827,7 +830,7 @@ public class MainActivity extends AppCompatActivity {
 
         // A spare desktop session, should none run: opening the desktop
         // then joins it instead of starting one
-        com.desktopecho.trixie.DesktopClient.warm(this);
+        if (!BuildConfig.LIGHTWEIGHT) com.desktopecho.trixie.DesktopClient.warm(this);
 
         // Keep running in the background, with the notification and the
         // wake and Wi-Fi locks of the settings

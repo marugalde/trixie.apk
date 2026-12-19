@@ -40,6 +40,10 @@ images (`trixie.tar.xz`, `trixie32.tar.xz`) in `trusted_digest` in
 `app/src/main/assets/env/cli.sh`, as the app installs only those, and its
 release APK made as "The release APK" below says.
 
+The optional `light` Gradle build type is not the F-Droid APK. Its two
+architecture-specific rootfs archives are attached to the GitHub release and
+their SHA-256 values are checked against the release API before extraction.
+
 The recipe has been built with `fdroid build --on-server --test` in F-Droid's
 own build image (`registry.gitlab.com/fdroid/fdroidserver:buildserver-trixie`,
 Debian 13), as fdroiddata's CI job runs it, with the NDK installed by

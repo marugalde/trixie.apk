@@ -50,7 +50,7 @@
         <activity
             android:name=".activity.HomeActivity"
             android:exported="false"
-            android:taskAffinity="com.desktopecho.trixie.home"
+            android:taskAffinity="${applicationId}.home"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
             android:clearTaskOnLaunch="true"
@@ -77,7 +77,7 @@
             android:name=".activity.PowerActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:taskAffinity="com.desktopecho.trixie.power"
+            android:taskAffinity="${applicationId}.power"
             android:launchMode="singleTask"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
@@ -167,7 +167,7 @@
             android:enabled="true"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.desktopecho.trixie.BROADCAST_ACTION" />
+                <action android:name="${applicationId}.BROADCAST_ACTION" />
             </intent-filter>
         </receiver>
         <receiver

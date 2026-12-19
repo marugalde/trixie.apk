@@ -1,3 +1,26 @@
+Making a lightweight image
+==========================
+
+`tools/make-light-image.sh` creates a Lite archive from a release image. Run it
+as root on a Debian host with `xz-utils` that can execute the target
+architecture's programs (natively or through registered QEMU/binfmt support):
+
+    sudo contrib/image/tools/make-light-image.sh trixie.tar.xz trixie-lite.tar.xz
+    sudo contrib/image/tools/make-light-image.sh trixie32.tar.xz trixie32-lite.tar.xz
+
+The script works on a temporary copy, purges the Xfce/XRDP and optional
+service packages, removes Pi-hole's installed files, keeps OpenSSH enabled,
+and verifies that no excluded packages remain. It does not modify the source
+archive. Publish the resulting archives alongside the APK release assets; the
+Lite APK selects the `-lite` archive for the device's architecture.
+
+If a source archive is missing only its final tar padding, the script checks
+and repairs a temporary copy; it rejects archives that remain invalid.
+
+The image archives are not built by this repository's Android Gradle tasks.
+Until the matching Lite archive is attached to a release, Lite installs cannot
+download their root filesystem.
+
 What an image needs for initd
 =============================
 

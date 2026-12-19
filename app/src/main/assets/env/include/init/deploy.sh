@@ -216,10 +216,12 @@ init_install()
     done
     # Those libraries, built: the ones /etc/ld.so.preload lists below.
     init_libs "${arch}" || return 1
-    # xrdp answers every program that asks for the clipboard (contrib/clip).
-    init_session_preload /usr/local/lib/libtrixie-clip.so
-    init_copy "${INIT_FILES}/common/etc/xrdp/startwm.sh" /etc/xrdp/startwm.sh 755 || return 1
-    init_copy "${INIT_FILES}/common/etc/xrdp/reconnectwm.sh" /etc/xrdp/reconnectwm.sh 755 || return 1
+    if [ -d "${CHROOT_DIR}/etc/xrdp" ]; then
+        # xrdp answers every program that asks for the clipboard (contrib/clip).
+        init_session_preload /usr/local/lib/libtrixie-clip.so
+        init_copy "${INIT_FILES}/common/etc/xrdp/startwm.sh" /etc/xrdp/startwm.sh 755 || return 1
+        init_copy "${INIT_FILES}/common/etc/xrdp/reconnectwm.sh" /etc/xrdp/reconnectwm.sh 755 || return 1
+    fi
     # Android apps in windows: the desktop's user starts scrcpy's server on
     # Android through sudo, and hears which apps ask for the keyboard, and
     # the menu follows the apps Android has.
@@ -297,11 +299,15 @@ init_install()
         chmod 644 "${CHROOT_DIR}/etc/trixie/app-uid"
         ;;
     esac
-    init_copy "${INIT_FILES}/common/usr/lib/systemd/system/pihole-FTL.service.d/trixie-unbound.conf" /usr/lib/systemd/system/pihole-FTL.service.d/trixie-unbound.conf 644 || return 1
+    if [ -x "${CHROOT_DIR}/usr/bin/pihole-FTL" ]; then
+        init_copy "${INIT_FILES}/common/usr/lib/systemd/system/pihole-FTL.service.d/trixie-unbound.conf" /usr/lib/systemd/system/pihole-FTL.service.d/trixie-unbound.conf 644 || return 1
+    fi
     init_copy "${INIT_FILES}/common/usr/lib/systemd/system/ssh.service.d/trixie-early.conf" /usr/lib/systemd/system/ssh.service.d/trixie-early.conf 644 || return 1
-    # xrdp.service runs a second xrdp for the app's own client, on
-    # 127.0.0.1 without encryption (trixie-xrdp).
-    init_copy "${INIT_FILES}/common/usr/lib/systemd/system/xrdp.service.d/trixie-local.conf" /usr/lib/systemd/system/xrdp.service.d/trixie-local.conf 644 || return 1
+    if [ -d "${CHROOT_DIR}/etc/xrdp" ]; then
+        # xrdp.service runs a second xrdp for the app's own client, on
+        # 127.0.0.1 without encryption (trixie-xrdp).
+        init_copy "${INIT_FILES}/common/usr/lib/systemd/system/xrdp.service.d/trixie-local.conf" /usr/lib/systemd/system/xrdp.service.d/trixie-local.conf 644 || return 1
+    fi
 
     # Trixie's libraries are the image's, built in it from their source
     # (trixie-lib-build, contrib/image/tools/to-initd.sh). Which of them
